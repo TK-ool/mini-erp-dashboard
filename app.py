@@ -30,6 +30,16 @@ FLASCHEN_PRO_KISTE = 24
 # Ab Hier Warnung Fürs Nachbestellen
 MINDESTBESTAND_KISTEN = 125 
 
+# Demo-Kunden, passend zu einem Getränkehandel (alle fiktiv)
+KUNDEN_DEMO = [
+    ("Café Elbblick",         "bestellung@cafe-elbblick.example"),
+    ("Restaurant Hafenstern", "einkauf@hafenstern.example"),
+    ("Kiosk am Dammtor",      "kiosk@dammtor.example"),
+    ("Bar Nachtschicht",      "team@nachtschicht.example"),
+    ("Betriebskantine Nord",  "kantine@nord.example"),
+    ("Strandperle Event GmbH", "events@strandperle.example"),
+]
+
 # Session State initialisieren
 if "flaschen" not in lit.session_state:
     lit.session_state.flaschen = 0
@@ -59,6 +69,19 @@ def run_query(query, params=(), fetch=False):
         if fetch:
             return cursor.fetchall()
         connection.commit()
+
+# Legt die Demo-Kunden an, wenn die Tabelle noch leer ist
+def kunden_vorbelegen():
+    anzahl = run_query("SELECT COUNT(*) FROM kunden", fetch=True)[0][0]
+
+    if anzahl == 0:
+        for name, email in KUNDEN_DEMO:
+            run_query(
+                "INSERT INTO kunden (name, email) VALUES (?, ?)",
+                (name, email)
+            )
+
+kunden_vorbelegen()
 
 # --- BEREICH 1: WARENBESTAND ANZEIGEN ---
 lit.header("1. Aktueller Lagerbestand")
