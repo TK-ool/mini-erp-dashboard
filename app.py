@@ -190,6 +190,54 @@ def entfernen():
             lit.session_state.buchung_erfolgreich = True
             lit.toast("Daten erfolgreich aus dem ERP System entfernt!")
 
+# Funktion zum Ausliefern einer Bestellung. Bekommt die bestell_id vom Button und bucht den Bestand aus
+def liefern(bestell_id):
+    # Offene Bestellung aus DB holen
+    bestellung = run_query(
+        "SELECT produkt_id, menge FROM bestellungen WHERE bestell_id = ? AND status = 'offen'",
+        (bestell_id,), fetch=True
+    )
+
+    # Bestellung existiert nicht oder wurde schon geliefert/storniert
+    if not bestellung:
+        lit.toast("Bestellung nicht gefunden oder bereits bearbeitet.")
+        lit.session_state.buchung_erfolgreich = False
+        return
+
+    pid, menge = bestellung[0]
+
+    # Aktuellen Bestand aus DB holen
+    ergebnis = run_query(
+        "SELECT gesamt_flaschen FROM produkte WHERE produkt_id = ?",
+        (pid,), fetch=True
+    )
+    alte_flaschen = ergebnis[0][0]
+
+    # Zu wenig Flaschen auf Lager
+    if alte_flaschen - menge < 0:
+        lit.toast("So viel ist nicht auf Lager. Bitte nachbestellen!")
+        lit.session_state.buchung_erfolgreich = False
+    else:
+        # Update DB mit niedrigerem Bestand
+        run_query(
+            "UPDATE produkte SET gesamt_flaschen = ? WHERE produkt_id = ?",
+            (alte_flaschen - menge, pid)
+        )
+
+        # Update Lager Historie Datenbank, mit Verweis auf die Bestellung
+        run_query(
+            "INSERT INTO lager_historie (produkt_id, aenderung_flaschen, bestell_id) VALUES (?, ?, ?)",
+            (pid, -menge, bestell_id)
+        )
+
+        # Bestellung als geliefert markieren
+        run_query(
+            "UPDATE bestellungen SET status = 'geliefert' WHERE bestell_id = ?",
+            (bestell_id,)
+        )
+        lit.session_state.buchung_erfolgreich = True
+        lit.toast("Bestellung geliefert und aus dem ERP System ausgebucht!")
+
 # Button zum Speichern und löschen in der Datenbank
 btn_col1, btn_col2, _ = lit.columns([1, 1, 4])
 
@@ -252,7 +300,7 @@ if produkte:
                 alt.Tooltip("Lagerbestand (Flaschen):Q", title="Bestand")
             ]
         ).interactive()
-        lit.altair_chart(chart, use_container_width=True)
+        lit.altair_chart(chart, width='stretch')
 
 
 
@@ -313,8 +361,9 @@ def reset_mit_zufallsdaten(tage=30):
             )
         conn.commit()
 
-
+# Dialog zum Zurücksetzen der Datenbank
 @lit.dialog("Datenbank zurücksetzen")
+# Funktion, die den Dialoginhalt definiert
 def reset_dialog():
     lit.warning(
         "**Alle Einträge der Lagerhistorie werden gelöscht** und durch zufällige "
