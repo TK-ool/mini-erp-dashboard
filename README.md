@@ -26,7 +26,7 @@ Hier können neue Kisten nachbestellt oder ausgebucht werden. Die Kisten werden 
 ![ERP Dashboard Bestellen](res/dashboard_order.png)
 
 ### 3. Historische Analytics (Bestandsverlauf)
-Hier zeigt ein interaktives Diagramm die Bestandentwicklung über die Zeit an. Die Daten werden mittels SQL-Queries aus der Datenbank gelesen.
+Hier zeigt ein interaktives Diagramm die Bestandentwicklung über die Zeit an. Die Daten werden mittels SQL-Queries aus der Datenbank gelesen. Zu Demo Zwecken kann mit dem unteren Button die Datenbank zurückgesetzt und mit neuen Zufallsdaten generiert werden.
 
 ![ERP Dashboard Übersicht](res/dashboard_history_v2.png)
 
@@ -74,7 +74,7 @@ py -m streamlit run app.py
 Um Datenredundanzen und Inkonsistenzen im ERP-System vollständig zu vermeiden, steuert das System die Bestände über zwei zentrale Prinzipien:
 
 1. **Atomare Speicherung:** Der einzige physisch veränderbare Zähler in der Tabelle `produkte` ist `gesamt_flaschen` (die kleinstmögliche logistische Einheit). Einzelflaschenbruch oder Teilmengen führen somit nie zu Rundungsfehlern.
-2.  **Transaktions-Logging:** Bestandsveränderungen werden nicht flüchtig überschrieben, sondern zeitscharf in der Tabelle `lager_historie` mitgeschrieben. Der zeitliche Verlauf im Frontend wird performant über die kumulierte Summe (`cumsum()`) des transaktionalen Deltas errechnet.
+2.  **Transaktions-Logging:** Bestandsveränderungen werden nicht flüchtig überschrieben, sondern in der Tabelle `lager_historie` mitgeschrieben. Der zeitliche Verlauf im Frontend wird über die kumulierte Summe (`cumsum()`) des transaktionalen Deltas errechnet.
 
 ---
 ## Roadmap & zukünftige Features
